@@ -41,7 +41,7 @@ jobs:
 
       - name: 5. Semgrep SAST Security Scan
         run: |
-          python3 -m pip install --upgrade semgrep
+          python3 -m pip install --only-binary :all: semgrep==1.99.0
           semgrep scan --config p/default --sarif --output semgrep.sarif || true
 
       - name: 6. Publish SAST to GitHub Security
@@ -61,4 +61,5 @@ jobs:
             -Dsonar.host.url=https://sonarcloud.io \
             -Dsonar.organization=ces4rglez \
             -Dsonar.projectKey=Ces4rGlez_Ejercicio5Cliente \
+            -Dsonar.sources=src/main/java \
             -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
