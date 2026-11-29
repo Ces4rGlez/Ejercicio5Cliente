@@ -7,6 +7,10 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+  security-events: write
+
 jobs:
   ci-quality-gate:
     name: Build, JaCoCo Quality Gate (>=80%) & SAST
@@ -36,13 +40,9 @@ jobs:
           path: target/site/jacoco/
 
       - name: 5. Semgrep SAST Security Scan
-        uses: semgrep/semgrep-action@v1
-        with:
-          config: >-
-            p/security-audit
-            p/owasp-top-10
-          generateSarif: "semgrep.sarif"
-        continue-on-error: true
+        run: |
+          python3 -m pip install --upgrade semgrep
+          semgrep scan --config p/default --sarif --output semgrep.sarif || true
 
       - name: 6. Publish SAST to GitHub Security
         uses: github/codeql-action/upload-sarif@v3
@@ -51,7 +51,7 @@ jobs:
           sarif_file: semgrep.sarif
         continue-on-error: true
 
-      - name: 7. SonarCloud Analysis (Optional if configured)
+      - name: 7. SonarCloud Analysis (Quality Gate)
         if: ${{ env.SONAR_TOKEN != '' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
