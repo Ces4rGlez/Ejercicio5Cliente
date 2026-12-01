@@ -62,3 +62,33 @@ jobs:
             -Dsonar.projectKey=Ces4rGlez_Ejercicio5Cliente \
             -Dsonar.sources=src/main/java \
             -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
+
+  k6-load-test:
+    name: Load Testing & HTML Report (k6)
+    needs: ci-quality-gate
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: 2. Warm-up Render Cloud Services (Avoid Cold Start)
+        run: |
+          curl -s -o /dev/null --max-time 90 https://ejercicio5-backend.onrender.com/actuator/health || true
+          curl -s -o /dev/null --max-time 90 https://ejercicio5-frontend.onrender.com/login || true
+
+      - name: 3. Run k6 Load Test & Generate HTML Report
+        run: |
+          mkdir -p reports
+          chmod 777 reports
+          docker run --rm -v "${{ github.workspace }}:/workspace" -w /workspace grafana/k6:latest run load-tests/load-test.js
+
+      - name: 4. Upload k6 HTML & JSON Reports
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: k6-load-test-report
+          path: |
+            reports/load-test-report.html
+            reports/load-test-summary.json
